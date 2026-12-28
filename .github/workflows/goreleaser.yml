@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Validate semver tag
         run: |
-          if ! echo "${GITHUB_REF_NAME}" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if ! grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$' <<< "${GITHUB_REF_NAME}"; then
             echo "Tag '${GITHUB_REF_NAME}' is not a strict semver tag (e.g. v1.2.3). Skipping release."
             exit 1
           fi
@@ -56,15 +56,32 @@ jobs:
 
   provenance:
     needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
-      actions: read
       id-token: write
+      attestations: write
       contents: write
-    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@f7dd8c54c2067bafc12ca7a55595d5ee9b75204a # v2.1.0
-    with:
-      base64-subjects: "${{ needs.release.outputs.hashes }}"
-      upload-assets: true
-      compile-generator: true
+    steps:
+      - name: Restore checksums file
+        env:
+          HASHES: ${{ needs.release.outputs.hashes }}
+        run: echo "$HASHES" | base64 -d > "$RUNNER_TEMP/checksums.txt"
+
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-checksums: ${{ runner.temp }}/checksums.txt
+
+      - name: Upload attestation bundle to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          cp "$BUNDLE_PATH" "$RUNNER_TEMP/provenance.sigstore.json"
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/provenance.sigstore.json"
 
   update-major-tag:
     needs: release
