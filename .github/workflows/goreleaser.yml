@@ -18,7 +18,7 @@ jobs:
     steps:
       - name: Validate semver tag
         run: |
-          if ! echo "${GITHUB_REF_NAME}" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+          if ! grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$' <<< "${GITHUB_REF_NAME}"; then
             echo "Tag '${GITHUB_REF_NAME}' is not a strict semver tag (e.g. v1.2.3). Skipping release."
             exit 1
           fi
