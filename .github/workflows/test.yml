@@ -44,6 +44,6 @@ jobs:
           fail_ci_if_error: true
 
       - name: Lint Markdown files
-        uses: shinagawa-web/gomarklint@be5bceca66e13e26c03fa61e1ea48963a07b7835 # v3.3.3
+        uses: shinagawa-web/gomarklint@e95838d5f2f2e9a2c35bf9079785beb3b0d06840 # v3.3.4
         with:
           args: --config .gomarklint.ci.json
